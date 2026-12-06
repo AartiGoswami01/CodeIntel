@@ -1,0 +1,15 @@
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.env
+.env.*
+repository_data.json
+student.json
+secrets.txt
+passwords.txt
+credentials.json
+node_modules/
+
