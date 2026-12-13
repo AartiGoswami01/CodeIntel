@@ -1,12 +1,11 @@
-
 import ast
-
 
 def analyze_python_code(content):
     analysis = {
         "functions": [],
         "classes": [],
-        "imports": []
+        "imports": [],
+        "calls": []
     }
 
     try:
@@ -65,6 +64,21 @@ def analyze_python_code(content):
                     "alias": alias.asname,
                     "line": node.lineno
                 })
+
+        elif isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name):
+                call_name = node.func.id
+
+            elif isinstance(node.func, ast.Attribute):
+                call_name = ast.unparse(node.func)
+
+            else:
+                continue
+
+            analysis["calls"].append({
+                "name": call_name,
+                "line": node.lineno
+            })
 
     return analysis
 

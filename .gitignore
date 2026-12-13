@@ -11,5 +11,7 @@ student.json
 secrets.txt
 passwords.txt
 credentials.json
+dependency_graph.json
 node_modules/
+
 
