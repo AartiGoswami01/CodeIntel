@@ -1,6 +1,12 @@
+import tempfile
+import subprocess
 
+from schemas import GitHubRequest
+from repository import (
+    clone_repository,
+    is_valid_github_url
+)
 from pathlib import Path
-
 from fastapi import FastAPI, HTTPException
 from schemas import RepositoryRequest
 from scanner import scan_repository
@@ -60,3 +66,66 @@ def analyze(request: RepositoryRequest):
         "total_classes": total_classes,
         "graph_metrics": metrics
     }
+
+
+@app.post("/analyze/github")
+def analyze_github(request: GitHubRequest):
+
+    url = request.repository_url.strip()
+
+    if not is_valid_github_url(url):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid GitHub repository URL"
+        )
+
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+
+            destination = Path(folder) / "repo"
+
+            clone_repository(url, destination)
+
+            data = scan_repository(str(destination))
+            data = analyze_repository(data)
+
+            dependency_data = build_dependency_graph(data)
+
+            G = create_graph(dependency_data)
+            metrics = analyze_graph(G)
+
+            total_functions = sum(
+                len(file.get("analysis", {}).get("functions", []))
+                for file in data
+            )
+
+            total_classes = sum(
+                len(file.get("analysis", {}).get("classes", []))
+                for file in data
+            )
+
+            return {
+                "repository_url": url,
+                "total_files": len(data),
+                "total_functions": total_functions,
+                "total_classes": total_classes,
+                "graph_metrics": metrics
+            }
+
+    except subprocess.TimeoutExpired:
+        raise HTTPException(
+            status_code=504,
+            detail="Repository cloning timed out"
+        )
+
+    except subprocess.CalledProcessError:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to clone repository"
+        )
+
+    except OSError:
+        raise HTTPException(
+            status_code=500,
+            detail="Repository processing failed"
+        )

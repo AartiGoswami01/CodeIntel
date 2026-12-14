@@ -46,3 +46,11 @@ def test_analyze_repository():
     assert "total_files" in response.json()
     assert "total_functions" in response.json()
     assert "graph_metrics" in response.json()
+
+def test_invalid_github_url():
+    response = client.post(
+        "/analyze/github",
+        json={"repository_url": "https://google.com"}
+    )
+
+    assert response.status_code == 400

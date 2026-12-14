@@ -1,5 +1,5 @@
-
 import os
+
 from config import (
     supported_extensions,
     ignored_dirs,
@@ -7,13 +7,11 @@ from config import (
     max_file_size
 )
 
-
 def is_supported(file):
     return (
         file.lower().endswith(supported_extensions)
         and file.lower() not in ignored_files
     )
-
 
 def read_file(file_path):
     try:
@@ -30,7 +28,6 @@ def read_file(file_path):
     except (OSError, UnicodeError) as e:
         print("Error reading file:", e)
         return None
-
 
 def scan_repository(path):
     repository_data = []
