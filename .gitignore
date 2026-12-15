@@ -15,4 +15,7 @@ dependency_graph.json
 node_modules/
 graph_metrics.json
 dependency_graph.png
-
+codeintel.db
+codeintel.db-journal
+codeintel.db-wal
+codeintel.db-shm

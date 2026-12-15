@@ -6,6 +6,12 @@ from repository import (
     clone_repository,
     is_valid_github_url
 )
+from database import Base, engine, SessionLocal
+from crud import (
+    save_repository,
+    get_repositories,
+    get_repository
+)
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from schemas import RepositoryRequest
@@ -16,6 +22,8 @@ from graph_analyzer import create_graph, analyze_graph
 
 
 app = FastAPI(title="CodeIntel API")
+
+Base.metadata.create_all(bind=engine)
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
@@ -104,13 +112,19 @@ def analyze_github(request: GitHubRequest):
                 for file in data
             )
 
-            return {
+            result = {
                 "repository_url": url,
                 "total_files": len(data),
                 "total_functions": total_functions,
                 "total_classes": total_classes,
                 "graph_metrics": metrics
             }
+
+            with SessionLocal() as db:
+                repository = save_repository(db, result)
+                result["id"] = repository.id
+
+            return result
 
     except subprocess.TimeoutExpired:
         raise HTTPException(
@@ -129,3 +143,45 @@ def analyze_github(request: GitHubRequest):
             status_code=500,
             detail="Repository processing failed"
         )
+
+    
+@app.get("/repositories")
+def list_repositories():
+
+    with SessionLocal() as db:
+        repositories = get_repositories(db)
+
+        return [
+            {
+                "id": repo.id,
+                "repository_url": repo.repository_url,
+                "total_files": repo.total_files,
+                "total_functions": repo.total_functions,
+                "total_classes": repo.total_classes
+            }
+            for repo in repositories
+        ]
+
+
+@app.get("/repositories/{repository_id}")
+def repository_details(repository_id: int):
+
+    with SessionLocal() as db:
+        repo = get_repository(db, repository_id)
+
+        if repo is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Repository not found"
+            )
+
+        return {
+            "id": repo.id,
+            "repository_url": repo.repository_url,
+            "total_files": repo.total_files,
+            "total_functions": repo.total_functions,
+            "total_classes": repo.total_classes,
+            "graph_metrics": repo.graph_metrics
+        }
+
+    
